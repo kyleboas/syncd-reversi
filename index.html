@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reversi</title>
+<link rel="stylesheet" href="syncd-ui.css">
+</head>
+<body class="game">
+<main class="app">
+  <header class="topbar"><div class="brand"><span class="brand-mark">◐</span>Reversi</div><div class="meta" id="meta"></div></header>
+  <div class="seats" id="seats"></div>
+  <div class="status" id="status">Loading…</div>
+  <div class="board board-tiles" id="board" style="--cols: 8; --rows: 8; --chrome: 170px"></div>
+</main>
+<script src="syncd-game.js"></script>
+<script src="table.js"></script>
+<script>
+// Place a disc so it traps a line of the other colour between two of yours; the trapped discs flip.
+// No move? Your turn passes. Most discs when nobody can move wins.
+var DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+var TONES = ['dark', 'light'];
+var b, turn, res, last, passed;
+function flips(s, r, c) {
+  if (b[r][c] !== null) return [];
+  var out = [];
+  DIRS.forEach(function (d) {
+    var run = [], rr = r + d[0], cc = c + d[1];
+    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr][cc] === 1 - s) { run.push([rr, cc]); rr += d[0]; cc += d[1]; }
+    if (run.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr][cc] === s) out = out.concat(run);
+  });
+  return out;
+}
+function canPlay(s) { for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (flips(s, r, c).length) return true; return false; }
+function count(s) { var n = 0; b.forEach(function (row) { row.forEach(function (x) { if (x === s) n++; }); }); return n; }
+Table.start({
+  names: ['Black', 'White'], tones: TONES,
+  reset: function () {
+    b = []; for (var r = 0; r < 8; r++) b.push(new Array(8).fill(null));
+    b[3][3] = b[4][4] = 1; b[3][4] = b[4][3] = 0;
+    turn = 0; res = null; last = null; passed = false;
+  },
+  turn: function () { return turn; },
+  result: function () { return res; },
+  note: function () { return passed ? (turn === 0 ? 'White' : 'Black') + ' had no move' : ''; },
+  play: function (seat, m) {
+    if (!Array.isArray(m) || m.length !== 2) return false;
+    var r = m[0], c = m[1];
+    if (r !== (r | 0) || c !== (c | 0) || r < 0 || r > 7 || c < 0 || c > 7) return false;
+    var f = flips(seat, r, c);
+    if (!f.length) return false;
+    b[r][c] = seat; f.forEach(function (p) { b[p[0]][p[1]] = seat; });
+    last = [r, c]; passed = false;
+    if (canPlay(1 - seat)) turn = 1 - seat;
+    else if (canPlay(seat)) passed = true;
+    else { var a = count(0), w = count(1); res = a === w ? { draw: true } : { winner: a > w ? 0 : 1 }; }
+    return true;
+  },
+  draw: function (ctx) {
+    var g = document.getElementById('board');
+    g.innerHTML = '';
+    for (var i = 0; i < 64; i++) {
+      var r0 = Math.floor(i / 8), c0 = i % 8, r = ctx.flip ? 7 - r0 : r0, c = ctx.flip ? 7 - c0 : c0;
+      var sq = document.createElement('button');
+      sq.className = 'cell' + (last && last[0] === r && last[1] === c ? ' is-last' : '');
+      sq.setAttribute('aria-label', 'row ' + (r + 1) + ' column ' + (c + 1));
+      if (b[r][c] !== null) { var pc = document.createElement('div'); pc.className = 'piece tone-' + TONES[b[r][c]]; sq.appendChild(pc); }
+      else if (ctx.canMove && flips(turn, r, c).length) { sq.classList.add('is-target', 'is-playable'); sq.onclick = (function (m) { return function () { ctx.send(m); }; })([r, c]); }
+      g.appendChild(sq);
+    }
+    document.getElementById('meta').textContent = 'Black ' + count(0) + ' · White ' + count(1);
+  },
+});
+</script>
+</body>
+</html>

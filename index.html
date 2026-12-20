@@ -6,13 +6,14 @@
 <title>Reversi</title>
 <link rel="stylesheet" href="syncd-ui.css">
 </head>
-<body class="game">
+<body class="game skinned skin-reversi">
 <main class="app">
   <header class="topbar"><div class="brand">Reversi<span class="meta" id="meta"></span></div><div class="seats" id="seats"></div></header>
   <div class="status" id="status">Loading…</div>
   <div class="board board-tiles" id="board" style="--cols: 8; --rows: 8; --chrome: 112px"></div>
 </main>
 <script src="syncd-game.js"></script>
+<script src="motion.js"></script>
 <script src="table.js"></script>
 <script>
 // Place a disc so it traps a line of the other colour between two of yours; the trapped discs flip.
@@ -33,6 +34,7 @@ function flips(s, r, c) {
 function canPlay(s) { for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) if (flips(s, r, c).length) return true; return false; }
 function count(s) { var n = 0; b.forEach(function (row) { row.forEach(function (x) { if (x === s) n++; }); }); return n; }
 Table.start({
+  motion: true, // pieces slide, pop in and fade (motion.js), confetti on a win
   names: ['Black', 'White'], tones: TONES,
   reset: function () {
     b = []; for (var r = 0; r < 8; r++) b.push(new Array(8).fill(null));
@@ -69,6 +71,20 @@ Table.start({
     }
     document.getElementById('meta').textContent = 'Black ' + count(0) + ' · White ' + count(1);
   },
+});
+</script>
+<script src="help.js"></script>
+<script>
+Help.start({
+  id: 'reversi',
+  title: 'Reversi',
+  steps: [
+    { text: 'Black goes first. Put your disc down so white discs are trapped in a straight line between it and another black disc. The trapped discs turn black.', play: [[2, 3]] },
+    { text: 'Then White does the same thing to turn your discs white. Lines can go across, up and down, or corner to corner.', play: [[2, 3], [2, 2], [3, 2], [2, 4]] },
+    { text: 'Now you try. You’re Black. Tap one of the marked squares.', try: true, done: 'Nice! See how the white disc turned black?' },
+    { text: 'If you can’t turn any discs, you skip your turn. The game ends when nobody can move. Whoever has more discs wins.' },
+    { text: 'Playing in a Syncd room? Tap Play Black or Play White at the top to join the game. Everyone else watches. Playing alone? You play both sides.' },
+  ],
 });
 </script>
 </body>
